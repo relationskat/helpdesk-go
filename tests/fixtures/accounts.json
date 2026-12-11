@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "username": "anna",
+    "role": "requester",
+    "salt": "a3cc1d2b488f28714f8468190c6858a3",
+    "password_hash": "21ba723cee63cdd38f6accff57f3a7bd57f8fc8364c3b6aa6c556c0b0f5ca758"
+  },
+  {
+    "id": 2,
+    "username": "ilya",
+    "role": "agent",
+    "salt": "068ac2a845323f95535c5fe65346ad30",
+    "password_hash": "eacecb66e94bc934c620560c4cebd7c85d172f2739a3d3eb78777e5beabc2f30"
+  },
+  {
+    "id": 3,
+    "username": "maria",
+    "role": "requester",
+    "salt": "fc312c67d86a86d44b5cf48ab783065f",
+    "password_hash": "485467be330822c8e44de365f41bb9f5f7a67d97d04ed8985b62cf2a6254f905"
+  }
+]

@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	api "github.com/relationskat/helpdesk-go/src/internal/api/http"
 	"github.com/relationskat/helpdesk-go/src/internal/api/http/dto"
@@ -17,16 +18,27 @@ import (
 
 const expectedCreatedID = 1
 
-func newHandler() http.Handler {
+func newHandler(t *testing.T, now func() time.Time) http.Handler {
+	t.Helper()
+	accounts, err := config.LoadAccounts("../../../../tests/fixtures/accounts.json")
+	if err != nil {
+		t.Fatal(err)
+	}
 	return api.NewServer(api.Deps{
 		Config:  &config.Config{},
+		Auth:    service.NewAuth(accounts, now),
 		Tickets: service.NewTickets(store.NewMemory()),
 	}).Handler()
 }
 
-func createTicket(h http.Handler, body string) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodPost, "/tickets", strings.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
+func request(h http.Handler, method, path, token, body string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 	response := httptest.NewRecorder()
 	h.ServeHTTP(response, req)
 	return response
@@ -34,8 +46,9 @@ func createTicket(h http.Handler, body string) *httptest.ResponseRecorder {
 
 // T-1: FR-2 / US-2, successful example from docs/interface-contract.md.
 func TestCreateTicketSuccess(t *testing.T) {
-	h := newHandler()
-	response := createTicket(h, `{"title":"  Не работает VPN  "}`)
+	h := newHandler(t, time.Now)
+	token := login(t, h, "anna", "requester")
+	response := request(h, http.MethodPost, "/tickets", token, `{"title":"  Не работает VPN  "}`)
 	if response.Code != http.StatusCreated {
 		t.Fatalf("status = %d, want 201; body = %q", response.Code, response.Body.String())
 	}
@@ -51,8 +64,7 @@ func TestCreateTicketSuccess(t *testing.T) {
 		t.Fatalf("ticket = %+v, want %+v", got, want)
 	}
 
-	list := httptest.NewRecorder()
-	h.ServeHTTP(list, httptest.NewRequest(http.MethodGet, "/tickets", nil))
+	list := request(h, http.MethodGet, "/tickets", token, "")
 	if list.Code != http.StatusOK {
 		t.Fatalf("list status = %d, want 200", list.Code)
 	}
@@ -67,11 +79,12 @@ func TestCreateTicketSuccess(t *testing.T) {
 
 // T-2: FR-2 / US-2, blank title returns the contracted error without mutation.
 func TestCreateTicketBlankTitle(t *testing.T) {
-	h := newHandler()
-	if response := createTicket(h, `{"title":"Не работает VPN"}`); response.Code != http.StatusCreated {
+	h := newHandler(t, time.Now)
+	token := login(t, h, "anna", "requester")
+	if response := request(h, http.MethodPost, "/tickets", token, `{"title":"Не работает VPN"}`); response.Code != http.StatusCreated {
 		t.Fatalf("seed status = %d, want 201", response.Code)
 	}
-	response := createTicket(h, `{"title":"   "}`)
+	response := request(h, http.MethodPost, "/tickets", token, `{"title":"   "}`)
 	if response.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", response.Code)
 	}
@@ -83,13 +96,12 @@ func TestCreateTicketBlankTitle(t *testing.T) {
 		t.Fatalf("body = %q, want %q", got, wantError)
 	}
 
-	list := httptest.NewRecorder()
-	h.ServeHTTP(list, httptest.NewRequest(http.MethodGet, "/tickets", nil))
+	list := request(h, http.MethodGet, "/tickets", token, "")
 	const wantList = "[{\"id\":1,\"title\":\"Не работает VPN\",\"status\":\"open\"}]\n"
 	if list.Code != http.StatusOK || list.Body.String() != wantList {
 		t.Fatalf("after rejection: status=%d body=%q, want 200 and %q", list.Code, list.Body.String(), wantList)
 	}
-	next := createTicket(h, `{"title":"Вторая заявка"}`)
+	next := request(h, http.MethodPost, "/tickets", token, `{"title":"Вторая заявка"}`)
 	var item dto.TicketResponse
 	if err := json.Unmarshal(next.Body.Bytes(), &item); err != nil {
 		t.Fatal(err)
