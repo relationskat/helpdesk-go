@@ -1,0 +1,23 @@
+services:
+  app:
+    build:
+      context: .
+      target: app
+    environment:
+      USERS_FILE: /config/accounts.json
+    ports:
+      - "127.0.0.1:${HELPDESK_PORT:-8080}:8080"
+    volumes:
+      - helpdesk-data:/data
+      - ./tests/fixtures/accounts.json:/config/accounts.json:ro
+    cpus: 2
+    mem_limit: 2g
+
+  tests:
+    build:
+      context: .
+      target: tests
+    profiles: ["test"]
+
+volumes:
+  helpdesk-data:

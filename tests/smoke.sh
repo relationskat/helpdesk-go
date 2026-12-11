@@ -6,7 +6,7 @@ login=$(curl -fsS -X POST "$base/login" -H 'Content-Type: application/json' -d '
 printf '%s\n' "$login" | grep -q '"role":"requester"'
 token=$(printf '%s\n' "$login" | sed -n 's/.*"token":"\([0-9a-f]*\)".*/\1/p')
 test "${#token}" -eq 64
-created=$(curl -fsS -X POST "$base/tickets" -H 'Content-Type: application/json' -H "Authorization: Bearer $token" -d '{"title":"HelpDesk smoke check"}')
+created=$(curl -fsS -X POST "$base/tickets" -H 'Content-Type: application/json' -H "Authorization: Bearer $token" -d '{"title":"HelpDesk smoke check","description":"Демонстрационная проверка","category_id":1}')
 printf '%s\n' "$created" | grep -q '"status":"open"'
 id=$(printf '%s' "$created" | sed -n 's/.*"id":\([0-9][0-9]*\).*/\1/p')
 test -n "$id"

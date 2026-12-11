@@ -9,7 +9,7 @@ import (
 
 type Deps struct {
 	Config  *config.Config
-	Tickets service.TicketsService
+	Tickets *service.Tickets
 	Auth    *service.Auth
 }
 
