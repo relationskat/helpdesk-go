@@ -19,5 +19,12 @@
     "role": "requester",
     "salt": "fc312c67d86a86d44b5cf48ab783065f",
     "password_hash": "485467be330822c8e44de365f41bb9f5f7a67d97d04ed8985b62cf2a6254f905"
+  },
+  {
+    "id": 4,
+    "username": "oleg",
+    "role": "agent",
+    "salt": "15a1a1bccca37a5390e3f32cb51a236e",
+    "password_hash": "5244e713ad804b4276925e8da3afc612ce2a6406e0940ec64cba28e63b289ee9"
   }
 ]

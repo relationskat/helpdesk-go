@@ -46,14 +46,14 @@ func TestLoginAndTicketAccess(t *testing.T) {
 			t.Fatalf("%s /tickets: status=%d body=%q, want %d and %s", method, res.Code, res.Body.String(), status, want)
 		}
 	}
-	const ticket = `{"id":1,"title":"Не работает VPN","status":"open"}`
+	const ticket = vpnTicket
 	assertJSON(http.MethodGet, anna, "", http.StatusOK, `[]`)
-	assertJSON(http.MethodPost, anna, `{"title":"Не работает VPN"}`, http.StatusCreated, ticket)
+	assertJSON(http.MethodPost, anna, vpnRequest, http.StatusCreated, ticket)
 	assertJSON(http.MethodPost, ilya, `{"title":"Запрещённая заявка"}`, http.StatusForbidden, `{"error":"forbidden"}`)
 	assertJSON(http.MethodGet, maria, "", http.StatusOK, `[]`)
 
-	const second = `{"id":2,"title":"Другая заявка","status":"open"}`
-	assertJSON(http.MethodPost, maria, `{"title":"Другая заявка"}`, http.StatusCreated, second)
+	const second = `{"id":2,"title":"Другая заявка","description":"Другое описание","category_id":2,"author_id":3,"assignee_id":null,"status":"open"}`
+	assertJSON(http.MethodPost, maria, `{"title":"Другая заявка","description":"Другое описание","category_id":2}`, http.StatusCreated, second)
 	assertJSON(http.MethodGet, anna, "", http.StatusOK, `[`+ticket+`]`)
 	assertJSON(http.MethodGet, maria, "", http.StatusOK, `[`+second+`]`)
 	assertJSON(http.MethodGet, ilya, "", http.StatusOK, `[`+ticket+`,`+second+`]`)

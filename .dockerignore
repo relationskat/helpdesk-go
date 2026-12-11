@@ -4,3 +4,4 @@ docs
 evidence
 bin
 *.log
+helpdesk.sqlite*

@@ -11,20 +11,21 @@ permissions:
 
 jobs:
   check:
-    name: tests and vet
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    name: tests and vet (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: .go-version
-          cache: false
-      - name: Install dependencies
-        run: go mod download
+      - name: Validate Compose
+        run: docker compose config --quiet
       - name: Run tests
-        run: go test -count=1 -v ./src/...
+        run: docker compose run --build --rm -T tests
       - name: Static analysis
-        run: go vet ./src/...
+        run: docker compose run --rm -T tests go vet ./src/...
+      - name: Start app and check HTTP smoke
+        run: sh scripts/check-container.sh

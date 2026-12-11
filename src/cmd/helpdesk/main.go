@@ -18,7 +18,15 @@ func main() {
 		log.Fatalf("load accounts: %v", err)
 	}
 	auth := service.NewAuth(accounts, time.Now)
-	tickets := service.NewTickets(store.NewMemory())
+	databasePath := os.Getenv("DATABASE_PATH")
+	if databasePath == "" {
+		databasePath = "helpdesk.sqlite"
+	}
+	database, err := store.OpenSQLite(databasePath)
+	if err != nil {
+		log.Fatalf("open database: %v", err)
+	}
+	tickets := service.NewTickets(database, time.Now)
 	server := api.NewServer(api.Deps{Config: cfg, Tickets: tickets, Auth: auth})
 	log.Printf("HelpDesk listening on %s", cfg.HTTP.Addr)
 	log.Fatal(server.Start())

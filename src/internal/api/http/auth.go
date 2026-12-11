@@ -3,7 +3,6 @@ package http
 import (
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"strings"
 
@@ -21,22 +20,14 @@ func (h *authHandler) login(w http.ResponseWriter, r *http.Request) {
 		Username string `json:"username"`
 		Password string `json:"password"`
 	}
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
-	decoder.DisallowUnknownFields()
-	err := decoder.Decode(&input)
-	if err == nil {
-		err = decoder.Decode(new(json.RawMessage))
-		if err == io.EOF && input.Username != "" && input.Password != "" {
-			h.issueSession(w, input.Username, input.Password)
-			return
-		}
-	}
-	var sizeErr *http.MaxBytesError
-	if errors.As(err, &sizeErr) {
-		writeAPIError(w, http.StatusRequestEntityTooLarge, "payload_too_large")
+	if !readJSON(w, r, &input, false) {
 		return
 	}
-	writeAPIError(w, http.StatusBadRequest, "invalid_request")
+	if input.Username == "" || input.Password == "" {
+		writeAPIError(w, http.StatusBadRequest, "invalid_request")
+		return
+	}
+	h.issueSession(w, input.Username, input.Password)
 }
 
 func (h *authHandler) issueSession(w http.ResponseWriter, username, password string) {
