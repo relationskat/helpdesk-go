@@ -1,14 +1,16 @@
 package http
 
 import (
+	nethttp "net/http"
+
 	"github.com/relationskat/helpdesk-go/src/internal/config"
 	"github.com/relationskat/helpdesk-go/src/internal/service"
-	nethttp "net/http"
 )
 
 type Deps struct {
 	Config  *config.Config
 	Tickets service.TicketsService
+	Auth    *service.Auth
 }
 
 type Server struct {
